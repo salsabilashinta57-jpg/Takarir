@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>IndoSub — Penerjemah Video &amp; Suara (Tanpa API Key)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1222;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container { max-width: 780px; margin: 0 auto; padding: 18px 14px 48px; }
+    header { text-align: center; margin-bottom: 18px; }
+    header h1 { margin: 0; font-size: 1.65rem; letter-spacing: -0.02em; }
+    header h1 span { color: var(--accent); }
+    header p { margin: 6px 0 0; color: var(--muted); font-size: 0.92rem; }
+    .pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 11px 10px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.93rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent-2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    input[type="url"], select {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .file-drop {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 22px 14px;
+      text-align: center;
+      background: var(--card-2);
+      cursor: pointer;
+    }
+    .file-drop:hover { border-color: var(--accent); }
+    .file-drop input[type="file"] { display: none; }
+    .file-drop strong { color: var(--accent); }
+    .file-name {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      color: var(--success);
+      word-break: break-all;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 620px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .btn-primary {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b1222;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .progress-wrap { display: none; }
+    .progress-bar {
+      height: 10px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      transition: width 0.3s ease;
+    }
+    .status-text { font-size: 0.9rem; color: var(--text); }
+    .error-box {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-top: 10px;
+    }
+    .result-wrap { display: none; }
+    video, audio {
+      width: 100%;
+      border-radius: 10px;
+      background: #000;
+      max-height: 420px;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .seg-list {
+      max-height: 360px;
+      overflow-y: auto;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-2);
+    }
+    .seg-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      cursor: pointer;
+    }
+    .seg-item:last-child { border-bottom: none; }
+    .seg-item:hover { background: rgba(56, 189, 248, 0.08); }
+    .seg-time {
+      font-size: 0.76rem;
+      color: var(--accent);
+      font-family: ui-monospace, monospace;
+      margin-bottom: 2px;
+    }
+    .seg-id { font-size: 0.94rem; color: var(--text); }
+    .seg-orig { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      margin-left: 6px;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Indo<span>Sub</span></h1>
+      <p>Penerjemah Video &amp; Suara Semua Bahasa &rarr; Bahasa Indonesia</p>
+      <div class="pill">100% Gratis &bull; Tanpa API Key</div>
+    </header>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="url">Tempel Link Video</button>
+        <button class="tab-btn" data-tab="local">File HP / Lokal</button>
+      </div>
+
+      <div id="panel-url" class="panel active">
+        <label for="videoUrl">Link / URL Video (YouTube, TikTok, Instagram, X, MP4 langsung)</label>
+        <input id="videoUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+      </div>
+
+      <div id="panel-local" class="panel">
+        <label for="localFile">Pilih Video atau Audio dari Penyimpanan HP</label>
+        <div class="file-drop" id="fileDrop">
+          <input id="localFile" type="file" accept="video/*,audio/*" />
+          <div>Ketuk di sini untuk memilih <strong>file video/audio</strong></div>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">MP4, MKV, WEBM, MP3, WAV, M4A, OGG (Maks 500 MB)</div>
+          <div class="file-name" id="fileName"></div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label for="sourceLang">Bahasa Sumber Audio</label>
+          <select id="sourceLang">
+            <option value="auto">Deteksi Otomatis (Subtitle/Whisper)</option>
+            <option value="en-US">Inggris (en-US)</option>
+            <option value="ja-JP">Jepang (ja-JP)</option>
+            <option value="ko-KR">Korea (ko-KR)</option>
+            <option value="zh-CN">Mandarin (zh-CN)</option>
+            <option value="ar-SA">Arab (ar-SA)</option>
+            <option value="es-ES">Spanyol (es-ES)</option>
+            <option value="fr-FR">Prancis (fr-FR)</option>
+            <option value="de-DE">Jerman (de-DE)</option>
+            <option value="ru-RU">Rusia (ru-RU)</option>
+            <option value="th-TH">Thailand (th-TH)</option>
+            <option value="vi-VN">Vietnam (vi-VN)</option>
+            <option value="hi-IN">Hindi (hi-IN)</option>
+            <option value="pt-BR">Portugis (pt-BR)</option>
+            <option value="tr-TR">Turki (tr-TR)</option>
+            <option value="ms-MY">Melayu (ms-MY)</option>
+          </select>
+        </div>
+        <div>
+          <label for="modeSelect">Mesin Transkripsi</label>
+          <select id="modeSelect">
+            <option value="auto">Otomatis (Subtitle &rarr; Speech Gratis)</option>
+            <option value="subtitle">Hanya Subtitle URL (Tercepat)</option>
+            <option value="speech">Speech Gratis (Tanpa API Key)</option>
+            <option value="whisper">Whisper Lokal Offline</option>
+          </select>
+        </div>
+        <div>
+          <label for="voiceSelect">Suara Dubbing Indonesia</label>
+          <select id="voiceSelect">
+            <option value="id-ID-ArdiNeural">Ardi (Pria - Natural)</option>
+            <option value="id-ID-GadisNeural">Gadis (Wanita - Natural)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="submitBtn">Terjemahkan ke Bahasa Indonesia</button>
+      <div class="error-box" id="errorBox"></div>
+    </div>
+
+    <div class="card progress-wrap" id="progressCard">
+      <div class="status-text" id="statusText">Memulai...</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="card result-wrap" id="resultCard">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+        <strong id="resultTitle" style="font-size:1rem;">Hasil Terjemahan</strong>
+        <span class="badge" id="langBadge">auto &rarr; id</span>
+      </div>
+
+      <div id="playerContainer"></div>
+
+      <div class="toolbar">
+        <button class="btn-secondary" id="toggleBiBtn">Mode: Indonesia</button>
+        <button class="btn-secondary" id="playTtsBtn">Putar Suara Dubbing (ID)</button>
+        <button class="btn-secondary" id="copyBtn">Salin Transkrip</button>
+        <a class="btn-secondary" id="dlSrtId" href="#">Unduh SRT (ID)</a>
+        <a class="btn-secondary" id="dlSrtBi" href="#">Unduh SRT (Bilingual)</a>
+      </div>
+
+      <audio id="ttsAudio" controls style="display:none;margin-top:10px;"></audio>
+      <div class="seg-list" id="segList"></div>
+    </div>
+
+    <footer>IndoSub &bull; Termux Android &bull; 100% Tanpa API Key &bull; Semua Bahasa &rarr; Bahasa Indonesia</footer>
+  </div>
+
+  <script>
+    const state = {
+      activeTab: 'url',
+      job: null,
+      bilingual: false,
+      pollTimer: null,
+    };
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        state.activeTab = btn.dataset.tab;
+        document.getElementById('panel-' + state.activeTab).classList.add('active');
+      });
+    });
+
+    const fileDrop = document.getElementById('fileDrop');
+    const localFile = document.getElementById('localFile');
+    const fileName = document.getElementById('fileName');
+    fileDrop.addEventListener('click', () => localFile.click());
+    localFile.addEventListener('change', () => {
+      if (localFile.files.length) {
+        const f = localFile.files[0];
+        fileName.textContent = `Dipilih: ${f.name} (${(f.size / (1024 * 1024)).toFixed(1)} MB)`;
+      } else {
+        fileName.textContent = '';
+      }
+    });
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+    function hideError() {
+      document.getElementById('errorBox').style.display = 'none';
+    }
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      const h = Math.floor(m / 60);
+      const mm = m % 60;
+      return h > 0
+        ? `${h}:${String(mm).padStart(2,'0')}:${String(r).padStart(2,'0')}`
+        : `${String(mm).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+    }
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[m]));
+    }
+
+    function renderResult(job) {
+      state.job = job;
+      document.getElementById('resultCard').style.display = 'block';
+      document.getElementById('resultTitle').textContent = job.title || 'Hasil Terjemahan';
+      document.getElementById('langBadge').textContent = `${job.detected_lang || 'auto'} → id`;
+      document.getElementById('dlSrtId').href = job.srt_id_url;
+      document.getElementById('dlSrtBi').href = job.srt_bi_url;
+
+      const pc = document.getElementById('playerContainer');
+      pc.innerHTML = '';
+      if (job.media_url) {
+        const el = document.createElement(job.is_audio ? 'audio' : 'video');
+        el.controls = true;
+        el.src = job.media_url;
+        el.id = 'mediaPlayer';
+        el.setAttribute('playsinline', '');
+        const track = document.createElement('track');
+        track.kind = 'subtitles';
+        track.label = 'Bahasa Indonesia';
+        track.srclang = 'id';
+        track.default = true;
+        track.src = state.bilingual ? job.vtt_bi_url : job.vtt_id_url;
+        el.appendChild(track);
+        pc.appendChild(el);
+      }
+      renderSegments();
+    }
+
+    function renderSegments() {
+      const list = document.getElementById('segList');
+      list.innerHTML = '';
+      if (!state.job || !state.job.segments) return;
+      state.job.segments.forEach(seg => {
+        const item = document.createElement('div');
+        item.className = 'seg-item';
+        const origHtml = state.bilingual && seg.orig
+          ? `<div class="seg-orig">${escapeHtml(seg.orig)}</div>` : '';
+        item.innerHTML = `
+          <div class="seg-time">${fmtTime(seg.start)} &rarr; ${fmtTime(seg.end)}</div>
+          <div class="seg-id">${escapeHtml(seg.id || seg.orig || '')}</div>
+          ${origHtml}
+        `;
+        item.addEventListener('click', () => {
+          const mp = document.getElementById('mediaPlayer');
+          if (mp) { mp.currentTime = seg.start; mp.play(); }
+        });
+        list.appendChild(item);
+      });
+    }
+
+    function startPolling(jobId) {
+      clearInterval(state.pollTimer);
+      document.getElementById('progressCard').style.display = 'block';
+      document.getElementById('submitBtn').disabled = true;
+
+      state.pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/status/${jobId}`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Gagal memeriksa status');
+          document.getElementById('statusText').textContent = data.message || data.status;
+          document.getElementById('progressFill').style.width = `${data.progress || 10}%`;
+          if (data.status === 'done') {
+            clearInterval(state.pollTimer);
+            document.getElementById('submitBtn').disabled = false;
+            renderResult(data);
+          } else if (data.status === 'error') {
+            clearInterval(state.pollTimer);
+            document.getElementById('submitBtn').disabled = false;
+            showError(data.message || 'Terjadi kesalahan.');
+          }
+        } catch (err) {
+          clearInterval(state.pollTimer);
+          document.getElementById('submitBtn').disabled = false;
+          showError(err.message);
+        }
+      }, 1500);
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', async () => {
+      hideError();
+      const mode = document.getElementById('modeSelect').value;
+      const source_lang = document.getElementById('sourceLang').value;
+
+      try {
+        if (state.activeTab === 'url') {
+          const url = document.getElementById('videoUrl').value.trim();
+          if (!url) return showError('Silakan tempel link atau URL video terlebih dahulu.');
+          const res = await fetch('/api/process-url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url, mode, source_lang }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showError(data.error || 'Gagal mengirim URL.');
+          startPolling(data.job_id);
+        } else {
+          if (!localFile.files.length) return showError('Silakan pilih file video atau audio dari HP.');
+          const fd = new FormData();
+          fd.append('file', localFile.files[0]);
+          fd.append('mode', mode);
+          fd.append('source_lang', source_lang);
+          const res = await fetch('/api/upload', { method: 'POST', body: fd });
+          const data = await res.json();
+          if (!res.ok) return showError(data.error || 'Gagal mengunggah file.');
+          startPolling(data.job_id);
+        }
+      } catch (err) {
+        showError('Koneksi gagal: ' + err.message);
+      }
+    });
+
+    document.getElementById('toggleBiBtn').addEventListener('click', (e) => {
+      state.bilingual = !state.bilingual;
+      e.target.textContent = state.bilingual ? 'Mode: Bilingual' : 'Mode: Indonesia';
+      if (state.job) {
+        const mp = document.getElementById('mediaPlayer');
+        if (mp) {
+          const trackEl = mp.querySelector('track');
+          if (trackEl) trackEl.src = state.bilingual ? state.job.vtt_bi_url : state.job.vtt_id_url;
+        }
+        renderSegments();
+      }
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      if (!state.job) return;
+      await navigator.clipboard.writeText(state.job.full_text_id || '');
+      alert('Transkrip Bahasa Indonesia berhasil disalin!');
+    });
+
+    document.getElementById('playTtsBtn').addEventListener('click', async (e) => {
+      if (!state.job || !state.job.full_text_id) return;
+      const btn = e.target;
+      const orig = btn.textContent;
+      btn.textContent = 'Membuat suara...';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: state.job.full_text_id,
+            voice: document.getElementById('voiceSelect').value,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || 'Gagal membuat suara dubbing');
+        }
+        const blob = await res.blob();
+        const audio = document.getElementById('ttsAudio');
+        audio.src = URL.createObjectURL(blob);
+        audio.style.display = 'block';
+        audio.play();
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

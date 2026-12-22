@@ -1,0 +1,5 @@
+flask>=3.0.0
+yt-dlp>=2024.10.0
+deep-translator>=1.11.4
+SpeechRecognition>=3.10.4
+edge-tts>=6.1.12
