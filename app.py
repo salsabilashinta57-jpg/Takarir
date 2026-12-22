@@ -151,55 +151,69 @@ def parse_vtt_or_srt(content: str) -> List[dict]:
     return segments
 
 
+def _translate_text_noapi(text: str) -> str:
+    """Terjemah 100% tanpa API key: Google GTX -> deep-translator -> MyMemory."""
+    import urllib.parse, urllib.request, json as _json
+
+    text = (text or "").strip()
+    if not text:
+        return ""
+
+    # 1. Google Translate GTX (paling cepat & stabil di Termux, tanpa API key)
+    try:
+        q = urllib.parse.quote(text)
+        url = f"https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q={q}"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = _json.loads(resp.read().decode("utf-8"))
+        out = "".join(part[0] for part in data[0] if part and part[0])
+        if out.strip():
+            return out.strip()
+    except Exception:
+        pass
+
+    # 2. Cadangan: deep-translator
+    if GoogleTranslator is not None:
+        try:
+            out = GoogleTranslator(source="auto", target="id").translate(text)
+            if out and out.strip():
+                return out.strip()
+        except Exception:
+            pass
+
+    # 3. Cadangan: MyMemory gratis (tanpa API key)
+    try:
+        q = urllib.parse.quote(text)
+        url = f"https://api.mymemory.translated.net/get?q={q}&langpair=autodetect|id"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = _json.loads(resp.read().decode("utf-8"))
+        out = (data.get("responseData") or {}).get("translatedText") or ""
+        if out.strip() and "QUERY LENGTH LIMIT" not in out.upper():
+            return out.strip()
+    except Exception:
+        pass
+
+    return text
+
+
 def translate_segments_to_id(segments: List[dict], job_id: str) -> List[dict]:
     """Menerjemahkan semua bahasa ke Bahasa Indonesia tanpa API key."""
     if not segments:
         return []
-    if GoogleTranslator is None:
-        raise RuntimeError(
-            "Library 'deep-translator' belum terpasang. Jalankan: pip install deep-translator"
-        )
-
-    translator = GoogleTranslator(source="auto", target="id")
     total = len(segments)
-    batch_size = 20
-    separator = "\n|||\n"
-
-    for i in range(0, total, batch_size):
-        chunk = segments[i : i + batch_size]
-        texts = [seg["orig"] for seg in chunk]
+    for i, seg in enumerate(segments, 1):
         progress = 62 + int((i / max(1, total)) * 30)
         update_job(
             job_id,
             status="translating",
             progress=progress,
-            message=f"Menerjemahkan ke Bahasa Indonesia ({min(i + batch_size, total)}/{total} segmen)...",
+            message=f"Menerjemahkan ke Bahasa Indonesia ({i}/{total} segmen)...",
         )
-
-        joined = separator.join(texts)
-        translated_list: Optional[List[str]] = None
-        if len(joined) < 4200:
-            try:
-                res = translator.translate(joined)
-                if res:
-                    parts = [p.strip() for p in res.split("|||")]
-                    if len(parts) == len(chunk):
-                        translated_list = parts
-            except Exception:
-                translated_list = None
-
-        if translated_list is None:
-            translated_list = []
-            for t in texts:
-                try:
-                    translated_list.append(translator.translate(t) or t)
-                except Exception:
-                    translated_list.append(t)
-
-        for seg, tr in zip(chunk, translated_list):
-            seg["id"] = tr.strip()
-
+        orig = seg.get("orig", "")
+        seg["id"] = _translate_text_noapi(orig)
     return segments
+
 
 
 def build_srt(segments: List[dict], bilingual: bool = False) -> str:
